@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="LootForge — D&D 5e Equipment Browser. Discover, filter, and optimize RPG items.">
+    <title>LootForge — D&D Loot Manager</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚔️</text></svg>">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+    <!-- Header -->
+    <header class="header">
+        <div class="header-container">
+            <div class="logo">
+                <span class="logo-icon">⚔️</span>
+                <h1>LOOTFORGE</h1>
+            </div>
+            <div class="header-stats">
+                <div class="stat-badge">
+                    <span>⚔️</span>
+                    <span class="count" id="weapon-count">0</span>
+                    <span>Weapon</span>
+                </div>
+                <div class="stat-badge">
+                    <span>🛡️</span>
+                    <span class="count" id="armor-count">0</span>
+                    <span>Armor</span>
+                </div>
+                <div class="stat-badge">
+                    <span>💎</span>
+                    <span class="count" id="accessory-count">0</span>
+                    <span>Accessory</span>
+                </div>
+            </div>
+
+            <div class="auth-section" id="auth-section">
+                <div id="logged-out-view" style="display: flex; gap: 10px;">
+                    <button class="filter-btn" onclick="openAuthModal('login')">Log In</button>
+                    <button class="filter-btn add-btn" onclick="openAuthModal('register')">Register</button>
+                </div>
+                <div id="logged-in-view" style="display: none; align-items: center; gap: 10px;">
+                    <span class="user-greeting" id="user-greeting">Welcome, Player</span>
+                    <button class="filter-btn" style="border-color: #ff4757; color: #ff4757;" onclick="logout()">Log Out</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container">
+
+        <!-- Hero -->
+        <section class="hero">
+            <h1>LOOT VAULT</h1>
+            <p>Discover, filter, and optimize your inventory from <strong id="total-count">0</strong> D&D 5e items.</p>
+        </section>
+
+        <!-- Toolbar -->
+        <div class="toolbar">
+            <div class="search-box">
+                <span class="icon">🔍</span>
+                <input type="text" id="search-input" placeholder="Search items... (e.g.: Longsword, Shield)" autocomplete="off">
+            </div>
+
+            <div class="filter-group">
+                <button class="filter-btn active" data-filter="ALL">All</button>
+                <button class="filter-btn weapon" data-filter="WEAPON">⚔️ Weapon</button>
+                <button class="filter-btn armor" data-filter="ARMOR">🛡️ Armor</button>
+                <button class="filter-btn accessory" data-filter="ACCESSORY">💎 Accessory</button>
+                <button class="filter-btn add-btn" onclick="handleForgeClick()">🔨 Forge Item</button>
+            </div>
+
+            <select id="sort-select" class="sort-select">
+                <option value="name-asc">Name (A-Z)</option>
+                <option value="name-desc">Name (Z-A)</option>
+                <option value="weight-desc">Weight (Heavy → Light)</option>
+                <option value="weight-asc">Weight (Light → Heavy)</option>
+                <option value="value-desc">Value (High → Low)</option>
+                <option value="value-asc">Value (Low → High)</option>
+            </select>
+
+            <div class="stat-badge">
+                <span id="filtered-count">0</span>
+                <span>results</span>
+            </div>
+        </div>
+
+        <!-- Knapsack Optimizer Panel -->
+        <div class="knapsack-panel" id="knapsack-panel">
+            <div class="knapsack-header" onclick="toggleKnapsack()">
+                <div class="knapsack-title">
+                    <span>🎒</span>
+                    <h2>Magic Satchel (Smart Looting)</h2>
+                </div>
+                <span class="knapsack-toggle" id="knapsack-toggle">▼</span>
+            </div>
+            <div class="knapsack-body" id="knapsack-body">
+                <p class="knapsack-description">
+                    Whisper the carrying capacity of your satchel — <strong>ancient magic</strong> will 
+                    automatically sift and select the lightest yet most valuable legendary treasures for you.
+                </p>
+                <div class="knapsack-controls">
+                    <div class="knapsack-input-group">
+                        <label for="max-weight">Max Capacity (lb)</label>
+                        <input type="number" id="max-weight" value="50" min="1" step="0.5" placeholder="50">
+                    </div>
+                    <div class="knapsack-input-group">
+                        <label for="knapsack-filter">Item Filter</label>
+                        <select id="knapsack-filter">
+                            <option value="ALL">All Items</option>
+                            <option value="WEAPON">Weapons Only</option>
+                            <option value="ARMOR">Armors Only</option>
+                            <option value="ACCESSORY">Accessories Only</option>
+                        </select>
+                    </div>
+                    <button class="optimize-btn" id="optimize-btn" onclick="runKnapsack()">
+                        ✨ Fill with Magic
+                    </button>
+                </div>
+
+                <!-- Knapsack Results -->
+                <div class="knapsack-results" id="knapsack-results" style="display: none;">
+                    <div class="results-summary">
+                        <div class="result-stat">
+                            <span class="result-label">Total Value</span>
+                            <span class="result-value gold" id="result-value">0</span>
+                        </div>
+                        <div class="result-stat">
+                            <span class="result-label">Weight</span>
+                            <span class="result-value" id="result-weight">0 / 50 lb</span>
+                        </div>
+                        <div class="result-stat">
+                            <span class="result-label">Selected</span>
+                            <span class="result-value" id="result-count">0 items</span>
+                        </div>
+                        <div class="result-stat">
+                            <span class="result-label">Capacity</span>
+                            <span class="result-value" id="result-capacity">0%</span>
+                        </div>
+                    </div>
+                    <div class="capacity-bar">
+                        <div class="capacity-fill" id="capacity-fill" style="width: 0%;"></div>
+                    </div>
+                    <div class="result-items" id="result-items">
+                        <!-- Selected items rendered here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Items Grid -->
+        <div class="items-grid" id="items-grid">
+            <!-- Items rendered by JS -->
+        </div>
+
+    </main>
+
+    <!-- Item Detail Modal -->
+    <div class="modal-overlay" id="modal-overlay">
+        <div class="modal" id="detail-modal" style="display: none;">
+            <button class="modal-close" onclick="closeModal('detail-modal')" aria-label="Close">&times;</button>
+            <div class="modal-icon" id="modal-icon">⚔️</div>
+            <h2 class="modal-title" id="modal-title">Item Name</h2>
+            <span class="type-badge" id="modal-type">TYPE</span>
+            <div class="modal-stats-grid">
+                <div class="modal-stat-card">
+                    <div class="label">WEIGHT</div>
+                    <div class="value"><span id="modal-weight">0</span> lb</div>
+                </div>
+                <div class="modal-stat-card">
+                    <div class="label" id="modal-value-label">VALUE (GP)</div>
+                    <div class="value"><span id="modal-value">0</span></div>
+                </div>
+                <div class="modal-stat-card" style="grid-column: 1 / -1">
+                    <div class="label">ITEM ID</div>
+                    <div class="value" id="modal-id">#0</div>
+                </div>
+            </div>
+            <!-- Action Buttons for Owner -->
+            <div id="modal-owner-actions" style="display: none; margin-top: 15px; display: flex; gap: 10px;">
+                <button class="optimize-btn" style="flex: 1;" onclick="openEditModalFromDetail()">🛠️ Reforge</button>
+                <button class="filter-btn" style="flex: 1; border-color: #ff4757; color: #ff4757;" onclick="deleteCurrentItem()">🔥 Smelt (Delete)</button>
+            </div>
+        </div>
+        
+        <!-- Add Item Modal -->
+        <div class="modal add-modal" id="add-modal" style="display: none;">
+            <button class="modal-close" onclick="closeModal('add-modal')" aria-label="Close">&times;</button>
+            <h2 class="modal-title" style="margin-bottom: 24px;">🔨 Forge New Item</h2>
+            <form id="add-item-form">
+                <div class="form-group">
+                    <label for="add-name">Item Name (Min 2 Characters)</label>
+                    <input type="text" id="add-name" required minlength="2" placeholder="e.g.: Legendary Sword">
+                </div>
+                <div class="form-group">
+                    <label for="add-type">Item Type</label>
+                    <select id="add-type" required>
+                        <option value="WEAPON">⚔️ Weapon</option>
+                        <option value="ARMOR">🛡️ Armor</option>
+                        <option value="ACCESSORY">💎 Accessory</option>
+                    </select>
+                </div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="add-weight">Weight (lb)</label>
+                        <input type="number" id="add-weight" required min="0" step="0.5" placeholder="0">
+                    </div>
+                    <div class="form-group">
+                        <label for="add-value">Value (gp)</label>
+                        <input type="number" id="add-value" required min="0" step="1" placeholder="0">
+                    </div>
+                </div>
+                <button type="submit" class="optimize-btn" style="width: 100%; margin-top: 10px;">
+                    🔥 Strike the Anvil (Craft)
+                </button>
+            </form>
+        </div>
+
+        <!-- Edit Item Modal -->
+        <div class="modal add-modal" id="edit-modal" style="display: none;">
+            <button class="modal-close" onclick="closeModal('edit-modal')" aria-label="Close">&times;</button>
+            <h2 class="modal-title" style="margin-bottom: 24px;">🛠️ Reforge Item</h2>
+            <form id="edit-item-form">
+                <input type="hidden" id="edit-id">
+                <div class="form-group">
+                    <label for="edit-name">Item Name (Min 2 Characters)</label>
+                    <input type="text" id="edit-name" required minlength="2">
+                </div>
+                <div class="form-group">
+                    <label for="edit-type">Item Type</label>
+                    <select id="edit-type" required>
+                        <option value="WEAPON">⚔️ Weapon</option>
+                        <option value="ARMOR">🛡️ Armor</option>
+                        <option value="ACCESSORY">💎 Accessory</option>
+                    </select>
+                </div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="edit-weight">Weight (lb)</label>
+                        <input type="number" id="edit-weight" required min="0" step="0.5">
+                    </div>
+                    <div class="form-group">
+                        <label for="edit-value">Value (gp)</label>
+                        <input type="number" id="edit-value" required min="0" step="1">
+                    </div>
+                </div>
+                <button type="submit" class="optimize-btn" style="width: 100%; margin-top: 10px;">
+                    ✨ Renew Enchantment
+                </button>
+            </form>
+        </div>
+
+        <!-- Auth Modal -->
+        <div class="modal add-modal" id="auth-modal" style="display: none; max-width: 350px;">
+            <button class="modal-close" onclick="closeModal('auth-modal')" aria-label="Close">&times;</button>
+            <h2 class="modal-title" id="auth-modal-title" style="margin-bottom: 24px;">Log In</h2>
+            <form id="auth-form">
+                <input type="hidden" id="auth-mode" value="login">
+                <div class="form-group">
+                    <label for="auth-username">Username</label>
+                    <input type="text" id="auth-username" required minlength="3" placeholder="e.g., Arthas">
+                </div>
+                <div class="form-group">
+                    <label for="auth-password">Password</label>
+                    <input type="password" id="auth-password" required minlength="4" placeholder="••••••••">
+                </div>
+                <button type="submit" class="optimize-btn" style="width: 100%; margin-top: 10px;" id="auth-submit-btn">
+                    Log In
+                </button>
+            </form>
+            <div style="text-align: center; margin-top: 15px; font-size: 0.9rem;">
+                <a href="#" id="auth-toggle-link" style="color: var(--accent-gold); text-decoration: none;">No account? Register.</a>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/app.js"></script>
+</body>
+</html>
